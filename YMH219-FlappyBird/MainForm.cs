@@ -2,6 +2,7 @@ using System;
 using System.Windows.Forms;
 using YMH219_FlappyBird.Models;
 using YMH219_FlappyBird.Services;
+using YMH219_FlappyBird.UI;
 
 namespace YMH219_FlappyBird;
 
@@ -53,7 +54,7 @@ public partial class MainForm : Form
 
     private void MainForm_PreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
     {
-        if (e.KeyCode is Keys.Space or Keys.Up or Keys.W)
+        if (e.KeyCode is Keys.Space or Keys.Up or Keys.W or Keys.Enter)
         {
             e.IsInputKey = true;
         }
@@ -61,7 +62,7 @@ public partial class MainForm : Form
 
     private void MainForm_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.KeyCode is Keys.Space or Keys.Up or Keys.W)
+        if (e.KeyCode is Keys.Space or Keys.Up or Keys.W or Keys.Enter)
         {
             _engine.JumpOrStart();
             e.Handled = true;
@@ -101,6 +102,7 @@ public partial class MainForm : Form
             {
                 _engine.PrepareReadyScreen();
             }
+            UpdateHud();
             canvasOyun.Invalidate();
             canvasOyun.Focus();
         }
@@ -120,18 +122,32 @@ public partial class MainForm : Form
 
     private void UpdateHud()
     {
-        badgeSkor.Text = $"Skor: {_engine.State.Score}";
-        badgeEnYuksek.Text = $"En Yüksek: {_engine.State.HighScore}";
-        badgeSeviye.Text = $"Seviye: {_engine.State.Level}";
-        btnDuraklat.Text = _engine.State.Status == GameStatus.Paused ? "Devam (P)" : "Duraklat (P)";
+        tileSkor.UpdateMetric("Skor", _engine.State.Score.ToString());
+        tileEnYuksek.UpdateMetric("En Yüksek", _engine.State.HighScore.ToString());
+        tileSeviye.UpdateMetric("Seviye", _engine.State.Level.ToString());
+        tileHiz.UpdateMetric("Hız", $"{_engine.State.CurrentSpeed:F1}x");
 
-        lblDurum.Text = _engine.State.Status switch
+        btnDuraklat.Text = _engine.State.Status == GameStatus.Paused ? "Devam Et" : "Duraklat";
+        btnDuraklat.Glyph = _engine.State.Status == GameStatus.Paused ? StudioGlyph.Play : StudioGlyph.Pause;
+
+        switch (_engine.State.Status)
         {
-            GameStatus.Ready => "Hazır — Zıplamak için Boşluk/Yukarı Ok/Tıklama kullanın.",
-            GameStatus.Playing => $"Oynanıyor (Hız: {_engine.State.CurrentSpeed:F1}) — P: Duraklat | R: Yeni Oyun",
-            GameStatus.Paused => "Oyun duraklatıldı — Devam etmek için P tuşuna basın.",
-            GameStatus.GameOver => $"Oyun Bitti! Skor: {_engine.State.Score} — Yeniden başlamak için R veya Yeni Oyun.",
-            _ => string.Empty
-        };
+            case GameStatus.Ready:
+                headerBar.SetBadge("Hazır", StudioTheme.RoyalBlueSoft, StudioTheme.RoyalBlueHover, StudioTheme.RoyalBlue);
+                footerBar.SetStatus("Zıplamak için Boşluk, Yukarı Ok veya fare tıklaması kullanın.", "P: Duraklat | R: Yeni Oyun", StudioTheme.RoyalBlue);
+                break;
+            case GameStatus.Playing:
+                headerBar.SetBadge("Oynanıyor", StudioTheme.EmeraldSoft, StudioTheme.EmeraldHover, StudioTheme.Emerald);
+                footerBar.SetStatus($"Aktif oyun — Zorluk: {_engine.State.Difficulty}", $"Hız: {_engine.State.CurrentSpeed:F1}x | Seviye {_engine.State.Level}", StudioTheme.Emerald);
+                break;
+            case GameStatus.Paused:
+                headerBar.SetBadge("Duraklatıldı", StudioTheme.AmberSoft, StudioTheme.Amber, StudioTheme.Amber);
+                footerBar.SetStatus("Oyun duraklatıldı.", "Devam etmek için P tuşuna basın", StudioTheme.Amber);
+                break;
+            case GameStatus.GameOver:
+                headerBar.SetBadge("Oyun Bitti", StudioTheme.RoseSoft, StudioTheme.RoseHover, StudioTheme.Rose);
+                footerBar.SetStatus($"Oyun Bitti! Skor: {_engine.State.Score} | En Yüksek: {_engine.State.HighScore}", "Tekrar başlamak için Boşluk veya R", StudioTheme.Rose);
+                break;
+        }
     }
 }

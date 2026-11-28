@@ -8,19 +8,21 @@ using YMH219_FlappyBird.UI;
 namespace YMH219_FlappyBird.Services;
 
 /// <summary>
-/// Oyun döngüsü, engel yönetimi, çarpışma tespiti ve sahne çizimini koordine eden motor sınıfı.
+/// Oyun döngüsü, engel yönetimi, paralaks arka plan, çarpışma tespiti ve sahne çizimini yöneten motor sınıfı.
 /// </summary>
 public class GameEngine
 {
     private readonly Random _random = new();
     private readonly List<PipePair> _pipes = new();
     private float _groundOffset;
+    private float _hillOffset;
+    private DateTime _gameOverAt = DateTime.MinValue;
 
     public Bird Bird { get; }
     public GameState State { get; }
     public bool SoundEnabled { get; set; } = true;
-    public int WorldWidth { get; private set; } = 820;
-    public int WorldHeight { get; private set; } = 480;
+    public int WorldWidth { get; private set; } = 880;
+    public int WorldHeight { get; private set; } = 460;
     public int GroundHeight { get; } = 56;
     public int GroundTopY => WorldHeight - GroundHeight;
 
@@ -31,7 +33,7 @@ public class GameEngine
     public GameEngine()
     {
         State = new GameState();
-        Bird = new Bird(130, 200);
+        Bird = new Bird(150, 200);
         InitializePipes();
     }
 
@@ -47,16 +49,18 @@ public class GameEngine
     public void StartNewGame()
     {
         State.ResetRun();
-        Bird.Reset(130, Math.Max(80, GroundTopY / 2f - 20));
+        Bird.Reset(150, Math.Max(80, GroundTopY / 2f - 20));
         InitializePipes();
         State.Status = GameStatus.Playing;
+        Bird.Jump();
+        PlayBeep(SystemSounds.Asterisk);
         StateChanged?.Invoke();
     }
 
     public void PrepareReadyScreen()
     {
         State.ResetRun();
-        Bird.Reset(130, Math.Max(80, GroundTopY / 2f - 20));
+        Bird.Reset(150, Math.Max(80, GroundTopY / 2f - 20));
         InitializePipes();
         State.Status = GameStatus.Ready;
         StateChanged?.Invoke();
@@ -70,6 +74,12 @@ public class GameEngine
             Bird.Jump();
             PlayBeep(SystemSounds.Asterisk);
             StateChanged?.Invoke();
+            return;
+        }
+
+        if (State.Status == GameStatus.GameOver && (DateTime.UtcNow - _gameOverAt).TotalMilliseconds > 400)
+        {
+            StartNewGame();
             return;
         }
 
@@ -102,7 +112,7 @@ public class GameEngine
 
         for (int i = 0; i < steps; i++)
         {
-            if (i % 14 == 0)
+            if (i % 13 == 0)
             {
                 Bird.Jump();
             }
@@ -112,15 +122,13 @@ public class GameEngine
 
     public void Update()
     {
-        if (State.Status != GameStatus.Playing)
-        {
-            return;
-        }
+        if (State.Status != GameStatus.Playing) return;
 
         float speed = State.CurrentSpeed;
         Bird.Update();
 
         _groundOffset = (_groundOffset + speed) % 40f;
+        _hillOffset = (_hillOffset + speed * 0.25f) % 240f;
 
         float rightmostX = _pipes.Max(p => p.X);
         foreach (PipePair pipe in _pipes)
@@ -146,6 +154,7 @@ public class GameEngine
         if (CheckCollisions())
         {
             State.Status = GameStatus.GameOver;
+            _gameOverAt = DateTime.UtcNow;
             PlayBeep(SystemSounds.Hand);
             StateChanged?.Invoke();
         }
@@ -154,40 +163,34 @@ public class GameEngine
     public void Render(Graphics g)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-        // Gökyüzü gradyanı
         using (LinearGradientBrush skyBrush = new(
             new Rectangle(0, 0, WorldWidth, GroundTopY),
-            Color.FromArgb(56, 189, 248),
+            Color.FromArgb(14, 165, 233),
             Color.FromArgb(186, 230, 253),
             LinearGradientMode.Vertical))
         {
             g.FillRectangle(skyBrush, 0, 0, WorldWidth, GroundTopY);
         }
 
-        // Dekoratif bulutlar
+        DrawParallaxHills(g);
         DrawClouds(g);
 
-        // Engeller (Borular)
         foreach (PipePair pipe in _pipes)
         {
             pipe.Draw(g, GroundTopY);
         }
 
-        // Zemin
         DrawGround(g);
-
-        // Kuş
         Bird.Draw(g);
-
-        // Oyun içi büyük skor ve durum kaplaması
         DrawOverlay(g);
     }
 
     private void InitializePipes()
     {
         _pipes.Clear();
-        float startX = Math.Max(480, WorldWidth * 0.6f);
+        float startX = Math.Max(500, WorldWidth * 0.58f);
         for (int i = 0; i < 3; i++)
         {
             _pipes.Add(new PipePair(startX + i * 275, GenerateRandomGapY(), State.PipeGapHeight));
@@ -204,10 +207,7 @@ public class GameEngine
     private bool CheckCollisions()
     {
         RectangleF birdBounds = Bird.Bounds;
-        if (birdBounds.Bottom >= GroundTopY)
-        {
-            return true;
-        }
+        if (birdBounds.Bottom >= GroundTopY) return true;
 
         foreach (PipePair pipe in _pipes)
         {
@@ -221,27 +221,39 @@ public class GameEngine
         return false;
     }
 
+    private void DrawParallaxHills(Graphics g)
+    {
+        using SolidBrush farHill = new(Color.FromArgb(120, 125, 211, 252));
+        using SolidBrush nearHill = new(Color.FromArgb(140, 56, 189, 248));
+
+        for (float x = -_hillOffset - 120; x < WorldWidth + 240; x += 240)
+        {
+            g.FillEllipse(farHill, x, GroundTopY - 82, 260, 140);
+            g.FillEllipse(nearHill, x + 110, GroundTopY - 54, 210, 100);
+        }
+    }
+
     private void DrawClouds(Graphics g)
     {
-        using SolidBrush cloudBrush = new(Color.FromArgb(215, 255, 255, 255));
-        int[] cloudXs = { 90, 320, 580, 760 };
-        int[] cloudYs = { 65, 110, 55, 130 };
+        using SolidBrush cloudBrush = new(Color.FromArgb(220, 255, 255, 255));
+        int[] cloudXs = { 90, 320, 580, 790 };
+        int[] cloudYs = { 62, 104, 52, 120 };
 
         for (int i = 0; i < cloudXs.Length; i++)
         {
             int x = cloudXs[i];
             int y = cloudYs[i];
-            g.FillEllipse(cloudBrush, x, y, 60, 32);
-            g.FillEllipse(cloudBrush, x + 22, y - 12, 48, 36);
-            g.FillEllipse(cloudBrush, x + 46, y + 2, 50, 28);
+            g.FillEllipse(cloudBrush, x, y, 64, 34);
+            g.FillEllipse(cloudBrush, x + 24, y - 12, 50, 38);
+            g.FillEllipse(cloudBrush, x + 50, y + 2, 54, 30);
         }
     }
 
     private void DrawGround(Graphics g)
     {
         using SolidBrush dirtBrush = new(Color.FromArgb(217, 179, 108));
-        using SolidBrush grassBrush = new(Color.FromArgb(34, 197, 94));
-        using Pen grassStripePen = new(Color.FromArgb(22, 163, 74), 4f);
+        using SolidBrush grassBrush = new(Color.FromArgb(22, 163, 74));
+        using Pen grassStripePen = new(Color.FromArgb(21, 128, 61), 4f);
 
         g.FillRectangle(dirtBrush, 0, GroundTopY, WorldWidth, GroundHeight);
         g.FillRectangle(grassBrush, 0, GroundTopY, WorldWidth, 14);
@@ -263,65 +275,56 @@ public class GameEngine
 
         if (State.Status == GameStatus.Ready)
         {
-            DrawCenterCard(g, "FLAPPY BIRD", "Zıplamak için BOŞLUK veya YUKARI OK tuşuna basın", Color.FromArgb(190, 15, 23, 42));
+            DrawCenterCard(g, "FLAPPY BIRD ARCADE", "Zıplamak için BOŞLUK, YUKARI OK veya fare tıklaması kullanın", false);
         }
         else if (State.Status == GameStatus.Paused)
         {
-            DrawCenterCard(g, "DURAKLATILDI", "Devam etmek için P tuşuna veya Duraklat butonuna basın", Color.FromArgb(195, 30, 41, 59));
+            DrawCenterCard(g, "OYUN DURAKLATILDI", "Devam etmek için P tuşuna veya Duraklat butonuna basın", false);
         }
         else if (State.Status == GameStatus.GameOver)
         {
+            string medal = State.Score >= 15 ? "Altın Madalya"
+                : State.Score >= 8 ? "Gümüş Madalya"
+                : State.Score >= 3 ? "Bronz Madalya"
+                : "Başlangıç Rozeti";
             DrawCenterCard(
                 g,
                 "OYUN BİTTİ (GAME OVER)",
-                $"Skor: {State.Score}  |  En Yüksek: {State.HighScore}  •  Yeniden başlamak için R veya Yeni Oyun",
-                Color.FromArgb(210, 127, 29, 29));
+                $"{medal}  •  Skor: {State.Score}  |  En Yüksek: {State.HighScore}  •  Tekrar: BOŞLUK veya R",
+                true);
         }
     }
 
-    private void DrawCenterCard(Graphics g, string title, string subtitle, Color bgColor)
+    private void DrawCenterCard(Graphics g, string title, string subtitle, bool isError)
     {
-        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-        int boxW = Math.Min(540, WorldWidth - 60);
-        int boxH = 116;
+        int boxW = Math.Min(560, WorldWidth - 60);
+        int boxH = 120;
         int boxX = (WorldWidth - boxW) / 2;
         int boxY = (GroundTopY - boxH) / 2;
 
-        RectangleF cardRect = new(boxX, boxY, boxW, boxH);
-        using GraphicsPath cardPath = AppleTheme.CreateRoundedRect(cardRect, 18f);
-
-        // Soft macOS frosted glass overlay
-        using SolidBrush shadow = new(Color.FromArgb(45, 0, 0, 0));
-        using GraphicsPath shadowPath = AppleTheme.CreateRoundedRect(new RectangleF(boxX, boxY + 4, boxW, boxH), 18f);
+        using GraphicsPath shadowPath = StudioTheme.CreateRoundedRect(new RectangleF(boxX + 2, boxY + 6, boxW, boxH), 16f);
+        using SolidBrush shadow = new(Color.FromArgb(60, 15, 23, 42));
         g.FillPath(shadow, shadowPath);
 
-        Color glassFill = State.Status == GameStatus.GameOver
-            ? Color.FromArgb(232, 255, 245, 245)
-            : Color.FromArgb(238, 255, 255, 255);
-        Color titleColor = State.Status == GameStatus.GameOver
-            ? AppleTheme.SystemRedHover
-            : AppleTheme.TextPrimary;
-
-        using SolidBrush bg = new(glassFill);
-        using Pen border = new(Color.FromArgb(200, 229, 229, 234), 1.5f);
+        RectangleF cardRect = new(boxX, boxY, boxW, boxH);
+        using GraphicsPath cardPath = StudioTheme.CreateRoundedRect(cardRect, 16f);
+        using SolidBrush bg = new(Color.FromArgb(245, 255, 255, 255));
+        using Pen border = new(isError ? StudioTheme.Rose : StudioTheme.CardBorder, 1.5f);
         g.FillPath(bg, cardPath);
         g.DrawPath(border, cardPath);
 
-        using Font titleFont = new("Segoe UI", 18F, FontStyle.Bold);
-        using Font subFont = new("Segoe UI", 10F, FontStyle.Regular);
-        using SolidBrush titleBrush = new(titleColor);
-        using SolidBrush subBrush = new(AppleTheme.TextSecondary);
+        using Font titleFont = new("Segoe UI", 17F, FontStyle.Bold);
+        using Font subFont = new("Segoe UI", 9.5F, FontStyle.Regular);
+        using SolidBrush titleBrush = new(isError ? StudioTheme.Rose : StudioTheme.TextPrimary);
+        using SolidBrush subBrush = new(StudioTheme.TextSecondary);
         using StringFormat fmt = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
-        g.DrawString(title, titleFont, titleBrush, new RectangleF(boxX, boxY + 14, boxW, 42), fmt);
-        g.DrawString(subtitle, subFont, subBrush, new RectangleF(boxX + 16, boxY + 58, boxW - 32, 38), fmt);
+        g.DrawString(title, titleFont, titleBrush, new RectangleF(boxX, boxY + 16, boxW, 40), fmt);
+        g.DrawString(subtitle, subFont, subBrush, new RectangleF(boxX + 18, boxY + 60, boxW - 36, 40), fmt);
     }
 
     private void PlayBeep(SystemSound sound)
     {
-        if (SoundEnabled)
-        {
-            sound.Play();
-        }
+        if (SoundEnabled) sound.Play();
     }
 }

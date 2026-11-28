@@ -12,140 +12,176 @@ partial class MainForm
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing && (components != null))
-        {
-            components.Dispose();
-        }
+        if (disposing && (components != null)) components.Dispose();
         base.Dispose(disposing);
     }
 
-    private Panel pnlUstBar = null!;
-    private Panel pnlTopBorder = null!;
-    private AppleStatusBadge badgeSkor = null!;
-    private AppleStatusBadge badgeEnYuksek = null!;
-    private AppleStatusBadge badgeSeviye = null!;
+    private StudioHeaderBar headerBar = null!;
+    private StudioFooterBar footerBar = null!;
+    private Panel pnlWorkspace = null!;
+    private Panel pnlHudStrip = null!;
+    private StudioStatTile tileSkor = null!;
+    private StudioStatTile tileEnYuksek = null!;
+    private StudioStatTile tileSeviye = null!;
+    private StudioStatTile tileHiz = null!;
+    private StudioCard cardControls = null!;
     private Label lblZorluk = null!;
     private ComboBox cmbZorluk = null!;
     private CheckBox chkSes = null!;
-    private AppleButton btnYeniOyun = null!;
-    private AppleButton btnDuraklat = null!;
+    private StudioButton btnYeniOyun = null!;
+    private StudioButton btnDuraklat = null!;
+    private StudioCard cardCanvas = null!;
     private GameCanvas canvasOyun = null!;
-    private StatusStrip statusStrip1 = null!;
-    private ToolStripStatusLabel lblDurum = null!;
     private System.Windows.Forms.Timer gameTimer = null!;
 
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
-        pnlUstBar = new Panel();
-        pnlTopBorder = new Panel();
-        badgeSkor = new AppleStatusBadge();
-        badgeEnYuksek = new AppleStatusBadge();
-        badgeSeviye = new AppleStatusBadge();
+        headerBar = new StudioHeaderBar();
+        footerBar = new StudioFooterBar();
+        pnlWorkspace = new Panel();
+        pnlHudStrip = new Panel();
+        tileSkor = new StudioStatTile();
+        tileEnYuksek = new StudioStatTile();
+        tileSeviye = new StudioStatTile();
+        tileHiz = new StudioStatTile();
+        cardControls = new StudioCard();
         lblZorluk = new Label();
         cmbZorluk = new ComboBox();
         chkSes = new CheckBox();
-        btnYeniOyun = new AppleButton();
-        btnDuraklat = new AppleButton();
+        btnYeniOyun = new StudioButton();
+        btnDuraklat = new StudioButton();
+        cardCanvas = new StudioCard();
         canvasOyun = new GameCanvas();
-        statusStrip1 = new StatusStrip();
-        lblDurum = new ToolStripStatusLabel();
         gameTimer = new System.Windows.Forms.Timer(components);
 
-        pnlUstBar.SuspendLayout();
-        statusStrip1.SuspendLayout();
+        pnlWorkspace.SuspendLayout();
+        pnlHudStrip.SuspendLayout();
+        cardControls.SuspendLayout();
+        cardCanvas.SuspendLayout();
         SuspendLayout();
 
-        // macOS Translucent-feel Toolbar
-        pnlUstBar.BackColor = AppleTheme.WindowBackground;
-        pnlUstBar.Dock = DockStyle.Top;
-        pnlUstBar.Size = new Size(920, 60);
-        pnlUstBar.Padding = new Padding(14, 12, 14, 12);
-        pnlUstBar.Controls.AddRange(new Control[]
+        // Hero Header
+        headerBar.IconKind = StudioIconKind.Game;
+        headerBar.IconAccent = StudioTheme.Emerald;
+        headerBar.Title = "Flappy Bird Arcade";
+        headerBar.Subtitle = "60 FPS Fizik Motoru, Paralaks Sahne ve Kalıcı Skor Sistemi";
+        headerBar.BadgeText = "Hazır";
+
+        // Workspace
+        pnlWorkspace.Dock = DockStyle.Fill;
+        pnlWorkspace.BackColor = StudioTheme.AppCanvas;
+        pnlWorkspace.Padding = new Padding(18, 14, 18, 14);
+        pnlWorkspace.Controls.Add(cardCanvas);
+        pnlWorkspace.Controls.Add(pnlHudStrip);
+
+        // HUD Strip (4 KPI tiles + Controls Card)
+        pnlHudStrip.Dock = DockStyle.Top;
+        pnlHudStrip.BackColor = StudioTheme.AppCanvas;
+        pnlHudStrip.Height = 80;
+        pnlHudStrip.Padding = new Padding(0, 0, 0, 12);
+        pnlHudStrip.Controls.AddRange(new Control[]
         {
-            badgeSkor, badgeEnYuksek, badgeSeviye, lblZorluk, cmbZorluk, chkSes, btnDuraklat, btnYeniOyun
+            tileSkor, tileEnYuksek, tileSeviye, tileHiz, cardControls
+        });
+        pnlHudStrip.Resize += (_, _) =>
+        {
+            int w = pnlHudStrip.ClientSize.Width;
+            int controlsW = Math.Min(w - 360, btnDuraklat.Right + 14);
+            cardControls.Left = w - controlsW;
+            cardControls.Width = controlsW;
+            int tilesArea = Math.Max(320, cardControls.Left - 12);
+            int tileW = (tilesArea - 30) / 4;
+            tileSkor.Width = tileW;
+            tileEnYuksek.Left = tileW + 10;
+            tileEnYuksek.Width = tileW;
+            tileSeviye.Left = (tileW + 10) * 2;
+            tileSeviye.Width = tileW;
+            tileHiz.Left = (tileW + 10) * 3;
+            tileHiz.Width = tilesArea - tileHiz.Left;
+        };
+
+        tileSkor.Location = new Point(0, 0);
+        tileSkor.Size = new Size(118, 68);
+        tileSkor.AccentColor = StudioTheme.Amber;
+        tileSkor.Caption = "Skor";
+        tileSkor.ValueText = "0";
+
+        tileEnYuksek.Location = new Point(128, 0);
+        tileEnYuksek.Size = new Size(118, 68);
+        tileEnYuksek.AccentColor = StudioTheme.Emerald;
+        tileEnYuksek.Caption = "En Yüksek";
+        tileEnYuksek.ValueText = "0";
+
+        tileSeviye.Location = new Point(256, 0);
+        tileSeviye.Size = new Size(118, 68);
+        tileSeviye.AccentColor = StudioTheme.RoyalBlue;
+        tileSeviye.Caption = "Seviye";
+        tileSeviye.ValueText = "1";
+
+        tileHiz.Location = new Point(384, 0);
+        tileHiz.Size = new Size(118, 68);
+        tileHiz.AccentColor = StudioTheme.Violet;
+        tileHiz.Caption = "Hız";
+        tileHiz.ValueText = "3.8";
+
+        cardControls.Location = new Point(512, 0);
+        cardControls.Size = new Size(468, 68);
+        cardControls.Padding = new Padding(12);
+        cardControls.Controls.AddRange(new Control[]
+        {
+            lblZorluk, cmbZorluk, chkSes, btnYeniOyun, btnDuraklat
         });
 
-        badgeSkor.Location = new Point(14, 15);
-        badgeSkor.Size = new Size(100, 30);
-        badgeSkor.BadgeBackColor = AppleTheme.SystemOrangeBg;
-        badgeSkor.DotColor = AppleTheme.SystemOrangeDot;
-        badgeSkor.BadgeTextColor = AppleTheme.SystemOrange;
-        badgeSkor.Text = "Skor: 0";
-
-        badgeEnYuksek.Location = new Point(124, 15);
-        badgeEnYuksek.Size = new Size(138, 30);
-        badgeEnYuksek.BadgeBackColor = AppleTheme.SystemGreenBg;
-        badgeEnYuksek.DotColor = AppleTheme.SystemGreenDot;
-        badgeEnYuksek.BadgeTextColor = AppleTheme.SystemGreen;
-        badgeEnYuksek.Text = "En Yüksek: 0";
-
-        badgeSeviye.Location = new Point(272, 15);
-        badgeSeviye.Size = new Size(106, 30);
-        badgeSeviye.BadgeBackColor = AppleTheme.SystemBlueBg;
-        badgeSeviye.DotColor = AppleTheme.SystemBlue;
-        badgeSeviye.BadgeTextColor = AppleTheme.SystemBlueHover;
-        badgeSeviye.Text = "Seviye: 1";
-
-        lblZorluk.ForeColor = AppleTheme.TextSecondary;
-        lblZorluk.Font = new Font("Segoe UI", 9.5F);
-        lblZorluk.Location = new Point(392, 19);
-        lblZorluk.Size = new Size(52, 22);
-        lblZorluk.Text = "Zorluk:";
+        lblZorluk.Location = new Point(12, 22);
+        lblZorluk.Size = new Size(50, 22);
+        lblZorluk.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        lblZorluk.ForeColor = StudioTheme.TextSecondary;
+        lblZorluk.Text = "Zorluk";
 
         cmbZorluk.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbZorluk.Location = new Point(66, 19);
+        cmbZorluk.Size = new Size(88, 28);
         cmbZorluk.Font = new Font("Segoe UI", 9.5F);
-        cmbZorluk.BackColor = AppleTheme.CardBackground;
-        cmbZorluk.ForeColor = AppleTheme.TextPrimary;
-        cmbZorluk.Location = new Point(446, 16);
-        cmbZorluk.Size = new Size(96, 26);
         cmbZorluk.TabStop = false;
         cmbZorluk.Items.AddRange(new object[] { "Kolay", "Orta", "Zor" });
         cmbZorluk.SelectedIndex = 1;
         cmbZorluk.SelectedIndexChanged += CmbZorluk_SelectedIndexChanged;
 
-        chkSes.ForeColor = AppleTheme.TextPrimary;
+        chkSes.Location = new Point(164, 21);
+        chkSes.Size = new Size(54, 24);
         chkSes.Font = new Font("Segoe UI", 9.5F);
-        chkSes.Location = new Point(554, 18);
-        chkSes.Size = new Size(60, 24);
+        chkSes.ForeColor = StudioTheme.TextPrimary;
         chkSes.Checked = true;
         chkSes.TabStop = false;
         chkSes.Text = "Ses";
         chkSes.CheckedChanged += (_, _) => _engine.SoundEnabled = chkSes.Checked;
 
-        btnYeniOyun.Variant = AppleButtonVariant.Primary;
-        btnYeniOyun.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnYeniOyun.Location = new Point(662, 12);
-        btnYeniOyun.Size = new Size(126, 36);
+        btnYeniOyun.Variant = StudioButtonVariant.Primary;
+        btnYeniOyun.Glyph = StudioGlyph.Play;
+        btnYeniOyun.Location = new Point(226, 14);
+        btnYeniOyun.Size = new Size(118, 38);
         btnYeniOyun.TabStop = false;
-        btnYeniOyun.Text = "Yeni Oyun (R)";
+        btnYeniOyun.Text = "Yeni Oyun";
         btnYeniOyun.Click += BtnYeniOyun_Click;
 
-        btnDuraklat.Variant = AppleButtonVariant.Secondary;
-        btnDuraklat.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnDuraklat.Location = new Point(798, 12);
-        btnDuraklat.Size = new Size(108, 36);
+        btnDuraklat.Variant = StudioButtonVariant.Secondary;
+        btnDuraklat.Glyph = StudioGlyph.Pause;
+        btnDuraklat.Location = new Point(352, 14);
+        btnDuraklat.Size = new Size(104, 38);
         btnDuraklat.TabStop = false;
-        btnDuraklat.Text = "Duraklat (P)";
+        btnDuraklat.Text = "Duraklat";
         btnDuraklat.Click += BtnDuraklat_Click;
 
-        pnlTopBorder.Dock = DockStyle.Top;
-        pnlTopBorder.Height = 1;
-        pnlTopBorder.BackColor = AppleTheme.HairlineBorder;
+        // Canvas Card
+        cardCanvas.Dock = DockStyle.Fill;
+        cardCanvas.Padding = new Padding(10);
+        cardCanvas.Controls.Add(canvasOyun);
 
-        // Game Canvas
         canvasOyun.Dock = DockStyle.Fill;
         canvasOyun.Paint += CanvasOyun_Paint;
         canvasOyun.Resize += CanvasOyun_Resize;
         canvasOyun.MouseDown += CanvasOyun_MouseDown;
-
-        // StatusStrip
-        statusStrip1.BackColor = AppleTheme.WindowBackground;
-        statusStrip1.ForeColor = AppleTheme.TextSecondary;
-        statusStrip1.Items.Add(lblDurum);
-        lblDurum.Spring = true;
-        lblDurum.TextAlign = ContentAlignment.MiddleLeft;
-        lblDurum.Text = "Kontroller: Boşluk / Yukarı Ok / Tıklama = Zıpla | P = Duraklat | R = Yeni Oyun";
 
         // Timer (~60 FPS)
         gameTimer.Interval = 16;
@@ -154,25 +190,24 @@ partial class MainForm
         // MainForm
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = AppleTheme.WindowBackground;
-        ClientSize = new Size(920, 580);
-        MinimumSize = new Size(800, 500);
+        BackColor = StudioTheme.AppCanvas;
+        ClientSize = new Size(1020, 680);
+        MinimumSize = new Size(880, 560);
         KeyPreview = true;
-        Controls.Add(canvasOyun);
-        Controls.Add(pnlTopBorder);
-        Controls.Add(pnlUstBar);
-        Controls.Add(statusStrip1);
+        Controls.Add(pnlWorkspace);
+        Controls.Add(footerBar);
+        Controls.Add(headerBar);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
-        Text = "YMH 219 — Flappy Bird (Apple HIG Mimarisi)";
+        Text = "YMH 219 — Flappy Bird Arcade";
         Load += MainForm_Load;
         KeyDown += MainForm_KeyDown;
         PreviewKeyDown += MainForm_PreviewKeyDown;
 
-        pnlUstBar.ResumeLayout(false);
-        statusStrip1.ResumeLayout(false);
-        statusStrip1.PerformLayout();
+        pnlWorkspace.ResumeLayout(false);
+        pnlHudStrip.ResumeLayout(false);
+        cardControls.ResumeLayout(false);
+        cardCanvas.ResumeLayout(false);
         ResumeLayout(false);
-        PerformLayout();
     }
 }
