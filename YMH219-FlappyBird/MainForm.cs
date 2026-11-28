@@ -120,9 +120,9 @@ public partial class MainForm : Form
 
     private void UpdateHud()
     {
-        lblSkor.Text = $"Skor: {_engine.State.Score}";
-        lblEnYuksek.Text = $"En Yüksek: {_engine.State.HighScore}";
-        lblSeviye.Text = $"Seviye: {_engine.State.Level}";
+        badgeSkor.Text = $"Skor: {_engine.State.Score}";
+        badgeEnYuksek.Text = $"En Yüksek: {_engine.State.HighScore}";
+        badgeSeviye.Text = $"Seviye: {_engine.State.Level}";
         btnDuraklat.Text = _engine.State.Status == GameStatus.Paused ? "Devam (P)" : "Duraklat (P)";
 
         lblDurum.Text = _engine.State.Status switch

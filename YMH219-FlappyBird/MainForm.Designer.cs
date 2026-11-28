@@ -2,6 +2,7 @@
 using System.Drawing;
 using System.Windows.Forms;
 using YMH219_FlappyBird.Controls;
+using YMH219_FlappyBird.UI;
 
 namespace YMH219_FlappyBird;
 
@@ -19,14 +20,15 @@ partial class MainForm
     }
 
     private Panel pnlUstBar = null!;
-    private Label lblSkor = null!;
-    private Label lblEnYuksek = null!;
-    private Label lblSeviye = null!;
+    private Panel pnlTopBorder = null!;
+    private AppleStatusBadge badgeSkor = null!;
+    private AppleStatusBadge badgeEnYuksek = null!;
+    private AppleStatusBadge badgeSeviye = null!;
     private Label lblZorluk = null!;
     private ComboBox cmbZorluk = null!;
     private CheckBox chkSes = null!;
-    private Button btnYeniOyun = null!;
-    private Button btnDuraklat = null!;
+    private AppleButton btnYeniOyun = null!;
+    private AppleButton btnDuraklat = null!;
     private GameCanvas canvasOyun = null!;
     private StatusStrip statusStrip1 = null!;
     private ToolStripStatusLabel lblDurum = null!;
@@ -36,14 +38,15 @@ partial class MainForm
     {
         components = new System.ComponentModel.Container();
         pnlUstBar = new Panel();
-        lblSkor = new Label();
-        lblEnYuksek = new Label();
-        lblSeviye = new Label();
+        pnlTopBorder = new Panel();
+        badgeSkor = new AppleStatusBadge();
+        badgeEnYuksek = new AppleStatusBadge();
+        badgeSeviye = new AppleStatusBadge();
         lblZorluk = new Label();
         cmbZorluk = new ComboBox();
         chkSes = new CheckBox();
-        btnYeniOyun = new Button();
-        btnDuraklat = new Button();
+        btnYeniOyun = new AppleButton();
+        btnDuraklat = new AppleButton();
         canvasOyun = new GameCanvas();
         statusStrip1 = new StatusStrip();
         lblDurum = new ToolStripStatusLabel();
@@ -53,79 +56,82 @@ partial class MainForm
         statusStrip1.SuspendLayout();
         SuspendLayout();
 
-        // Top HUD Bar
-        pnlUstBar.BackColor = Color.FromArgb(15, 23, 42);
+        // macOS Translucent-feel Toolbar
+        pnlUstBar.BackColor = AppleTheme.WindowBackground;
         pnlUstBar.Dock = DockStyle.Top;
-        pnlUstBar.Size = new Size(880, 56);
-        pnlUstBar.Padding = new Padding(12, 10, 12, 10);
+        pnlUstBar.Size = new Size(920, 60);
+        pnlUstBar.Padding = new Padding(14, 12, 14, 12);
         pnlUstBar.Controls.AddRange(new Control[]
         {
-            lblSkor, lblEnYuksek, lblSeviye, lblZorluk, cmbZorluk, chkSes, btnDuraklat, btnYeniOyun
+            badgeSkor, badgeEnYuksek, badgeSeviye, lblZorluk, cmbZorluk, chkSes, btnDuraklat, btnYeniOyun
         });
 
-        lblSkor.ForeColor = Color.FromArgb(250, 204, 21);
-        lblSkor.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-        lblSkor.Location = new Point(12, 16);
-        lblSkor.Size = new Size(95, 24);
-        lblSkor.Text = "Skor: 0";
+        badgeSkor.Location = new Point(14, 15);
+        badgeSkor.Size = new Size(100, 30);
+        badgeSkor.BadgeBackColor = AppleTheme.SystemOrangeBg;
+        badgeSkor.DotColor = AppleTheme.SystemOrangeDot;
+        badgeSkor.BadgeTextColor = AppleTheme.SystemOrange;
+        badgeSkor.Text = "Skor: 0";
 
-        lblEnYuksek.ForeColor = Color.FromArgb(148, 163, 184);
-        lblEnYuksek.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        lblEnYuksek.Location = new Point(112, 17);
-        lblEnYuksek.Size = new Size(135, 24);
-        lblEnYuksek.Text = "En Yüksek: 0";
+        badgeEnYuksek.Location = new Point(124, 15);
+        badgeEnYuksek.Size = new Size(138, 30);
+        badgeEnYuksek.BadgeBackColor = AppleTheme.SystemGreenBg;
+        badgeEnYuksek.DotColor = AppleTheme.SystemGreenDot;
+        badgeEnYuksek.BadgeTextColor = AppleTheme.SystemGreen;
+        badgeEnYuksek.Text = "En Yüksek: 0";
 
-        lblSeviye.ForeColor = Color.FromArgb(56, 189, 248);
-        lblSeviye.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-        lblSeviye.Location = new Point(250, 17);
-        lblSeviye.Size = new Size(95, 24);
-        lblSeviye.Text = "Seviye: 1";
+        badgeSeviye.Location = new Point(272, 15);
+        badgeSeviye.Size = new Size(106, 30);
+        badgeSeviye.BadgeBackColor = AppleTheme.SystemBlueBg;
+        badgeSeviye.DotColor = AppleTheme.SystemBlue;
+        badgeSeviye.BadgeTextColor = AppleTheme.SystemBlueHover;
+        badgeSeviye.Text = "Seviye: 1";
 
-        lblZorluk.ForeColor = Color.White;
+        lblZorluk.ForeColor = AppleTheme.TextSecondary;
         lblZorluk.Font = new Font("Segoe UI", 9.5F);
-        lblZorluk.Location = new Point(350, 18);
-        lblZorluk.Size = new Size(55, 22);
+        lblZorluk.Location = new Point(392, 19);
+        lblZorluk.Size = new Size(52, 22);
         lblZorluk.Text = "Zorluk:";
 
         cmbZorluk.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbZorluk.Font = new Font("Segoe UI", 9.5F);
-        cmbZorluk.Location = new Point(408, 14);
-        cmbZorluk.Size = new Size(95, 25);
+        cmbZorluk.BackColor = AppleTheme.CardBackground;
+        cmbZorluk.ForeColor = AppleTheme.TextPrimary;
+        cmbZorluk.Location = new Point(446, 16);
+        cmbZorluk.Size = new Size(96, 26);
+        cmbZorluk.TabStop = false;
         cmbZorluk.Items.AddRange(new object[] { "Kolay", "Orta", "Zor" });
         cmbZorluk.SelectedIndex = 1;
         cmbZorluk.SelectedIndexChanged += CmbZorluk_SelectedIndexChanged;
 
-        chkSes.ForeColor = Color.White;
+        chkSes.ForeColor = AppleTheme.TextPrimary;
         chkSes.Font = new Font("Segoe UI", 9.5F);
-        chkSes.Location = new Point(515, 17);
+        chkSes.Location = new Point(554, 18);
         chkSes.Size = new Size(60, 24);
         chkSes.Checked = true;
+        chkSes.TabStop = false;
         chkSes.Text = "Ses";
         chkSes.CheckedChanged += (_, _) => _engine.SoundEnabled = chkSes.Checked;
 
+        btnYeniOyun.Variant = AppleButtonVariant.Primary;
         btnYeniOyun.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnYeniOyun.BackColor = Color.FromArgb(34, 197, 94);
-        btnYeniOyun.FlatStyle = FlatStyle.Flat;
-        btnYeniOyun.FlatAppearance.BorderSize = 0;
-        btnYeniOyun.ForeColor = Color.White;
-        btnYeniOyun.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-        btnYeniOyun.Location = new Point(628, 11);
-        btnYeniOyun.Size = new Size(125, 34);
+        btnYeniOyun.Location = new Point(662, 12);
+        btnYeniOyun.Size = new Size(126, 36);
         btnYeniOyun.TabStop = false;
         btnYeniOyun.Text = "Yeni Oyun (R)";
         btnYeniOyun.Click += BtnYeniOyun_Click;
 
+        btnDuraklat.Variant = AppleButtonVariant.Secondary;
         btnDuraklat.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnDuraklat.BackColor = Color.FromArgb(59, 130, 246);
-        btnDuraklat.FlatStyle = FlatStyle.Flat;
-        btnDuraklat.FlatAppearance.BorderSize = 0;
-        btnDuraklat.ForeColor = Color.White;
-        btnDuraklat.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-        btnDuraklat.Location = new Point(761, 11);
-        btnDuraklat.Size = new Size(105, 34);
+        btnDuraklat.Location = new Point(798, 12);
+        btnDuraklat.Size = new Size(108, 36);
         btnDuraklat.TabStop = false;
         btnDuraklat.Text = "Duraklat (P)";
         btnDuraklat.Click += BtnDuraklat_Click;
+
+        pnlTopBorder.Dock = DockStyle.Top;
+        pnlTopBorder.Height = 1;
+        pnlTopBorder.BackColor = AppleTheme.HairlineBorder;
 
         // Game Canvas
         canvasOyun.Dock = DockStyle.Fill;
@@ -134,6 +140,8 @@ partial class MainForm
         canvasOyun.MouseDown += CanvasOyun_MouseDown;
 
         // StatusStrip
+        statusStrip1.BackColor = AppleTheme.WindowBackground;
+        statusStrip1.ForeColor = AppleTheme.TextSecondary;
         statusStrip1.Items.Add(lblDurum);
         lblDurum.Spring = true;
         lblDurum.TextAlign = ContentAlignment.MiddleLeft;
@@ -146,15 +154,17 @@ partial class MainForm
         // MainForm
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(880, 560);
-        MinimumSize = new Size(760, 480);
+        BackColor = AppleTheme.WindowBackground;
+        ClientSize = new Size(920, 580);
+        MinimumSize = new Size(800, 500);
         KeyPreview = true;
         Controls.Add(canvasOyun);
+        Controls.Add(pnlTopBorder);
         Controls.Add(pnlUstBar);
         Controls.Add(statusStrip1);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
-        Text = "YMH 219 - Flappy Bird (Windows Forms + OOP)";
+        Text = "YMH 219 — Flappy Bird (Apple HIG Mimarisi)";
         Load += MainForm_Load;
         KeyDown += MainForm_KeyDown;
         PreviewKeyDown += MainForm_PreviewKeyDown;

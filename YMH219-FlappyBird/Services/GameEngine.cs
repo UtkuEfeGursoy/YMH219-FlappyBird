@@ -1,7 +1,9 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Media;
 using YMH219_FlappyBird.Models;
+using YMH219_FlappyBird.UI;
 
 namespace YMH219_FlappyBird.Services;
 
@@ -279,22 +281,40 @@ public class GameEngine
 
     private void DrawCenterCard(Graphics g, string title, string subtitle, Color bgColor)
     {
-        int boxW = Math.Min(520, WorldWidth - 60);
-        int boxH = 110;
+        g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+        int boxW = Math.Min(540, WorldWidth - 60);
+        int boxH = 116;
         int boxX = (WorldWidth - boxW) / 2;
         int boxY = (GroundTopY - boxH) / 2;
 
-        using SolidBrush bg = new(bgColor);
-        using Pen border = new(Color.White, 2f);
-        g.FillRectangle(bg, boxX, boxY, boxW, boxH);
-        g.DrawRectangle(border, boxX, boxY, boxW, boxH);
+        RectangleF cardRect = new(boxX, boxY, boxW, boxH);
+        using GraphicsPath cardPath = AppleTheme.CreateRoundedRect(cardRect, 18f);
+
+        // Soft macOS frosted glass overlay
+        using SolidBrush shadow = new(Color.FromArgb(45, 0, 0, 0));
+        using GraphicsPath shadowPath = AppleTheme.CreateRoundedRect(new RectangleF(boxX, boxY + 4, boxW, boxH), 18f);
+        g.FillPath(shadow, shadowPath);
+
+        Color glassFill = State.Status == GameStatus.GameOver
+            ? Color.FromArgb(232, 255, 245, 245)
+            : Color.FromArgb(238, 255, 255, 255);
+        Color titleColor = State.Status == GameStatus.GameOver
+            ? AppleTheme.SystemRedHover
+            : AppleTheme.TextPrimary;
+
+        using SolidBrush bg = new(glassFill);
+        using Pen border = new(Color.FromArgb(200, 229, 229, 234), 1.5f);
+        g.FillPath(bg, cardPath);
+        g.DrawPath(border, cardPath);
 
         using Font titleFont = new("Segoe UI", 18F, FontStyle.Bold);
         using Font subFont = new("Segoe UI", 10F, FontStyle.Regular);
+        using SolidBrush titleBrush = new(titleColor);
+        using SolidBrush subBrush = new(AppleTheme.TextSecondary);
         using StringFormat fmt = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
-        g.DrawString(title, titleFont, Brushes.White, new RectangleF(boxX, boxY + 14, boxW, 40), fmt);
-        g.DrawString(subtitle, subFont, Brushes.Gainsboro, new RectangleF(boxX + 10, boxY + 56, boxW - 20, 36), fmt);
+        g.DrawString(title, titleFont, titleBrush, new RectangleF(boxX, boxY + 14, boxW, 42), fmt);
+        g.DrawString(subtitle, subFont, subBrush, new RectangleF(boxX + 16, boxY + 58, boxW - 32, 38), fmt);
     }
 
     private void PlayBeep(SystemSound sound)
