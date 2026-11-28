@@ -10,4 +10,10 @@
     <RootNamespace>YMH219_FlappyBird</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Update="Assets\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>
